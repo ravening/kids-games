@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cosmic Explorer — 3D Solar System & Surface Landing</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <canvas id="space-canvas"></canvas>
+  <div id="labels-layer"></div>
+
+  <!-- Welcome Overlay -->
+  <div id="welcome-overlay">
+    <div class="welcome-card">
+      <div class="welcome-emoji">🚀🪐☄️</div>
+      <h1>Cosmic Explorer</h1>
+      <p class="welcome-subtitle">Fly through the Solar System, dodge glowing asteroids, spot comets &amp; solar flares, and land on planets!</p>
+      <div class="welcome-tips">
+        <div class="tip"><span>⌨️</span> Use <b>W / A / S / D</b> or <b>Arrow Keys</b> to fly &amp; steer</div>
+        <div class="tip"><span>⬆️</span> Use <b>Q / E</b> or <b>Mouse Drag</b> to steer Up &amp; Down in 3D</div>
+        <div class="tip"><span>🔥</span> Hold <b>Shift</b> or <b>Space</b> for Hyper-Boost</div>
+        <div class="tip"><span>🛬</span> Click any planet to hear <b>Voice Facts</b>, take a <b>Quiz</b>, or <b>Land on its Surface</b>!</div>
+      </div>
+      <button id="start-btn" class="primary-btn">Launch Rocket! 🚀</button>
+    </div>
+  </div>
+
+  <!-- Top HUD -->
+  <header id="top-hud" class="hud-hidden">
+    <div class="brand">
+      <span class="brand-icon">🚀</span>
+      <span class="brand-title">Cosmic Explorer</span>
+    </div>
+
+    <div class="search-wrapper">
+      <input
+        type="text"
+        id="search-input"
+        placeholder="🔍 Search planet, Halley's Comet, Black Hole, Orion..."
+        autocomplete="off"
+      />
+      <div id="search-results" class="search-dropdown hidden"></div>
+    </div>
+
+    <div class="hud-actions">
+      <button id="constellations-toggle" class="icon-btn active" title="Toggle Constellations">✨ Constellations</button>
+      <button id="labels-toggle" class="icon-btn active" title="Toggle Labels">🏷️ Labels</button>
+      <button id="level-btn" class="icon-btn" title="Level Rocket Horizon (H)">🧭 Level</button>
+      <button id="audio-toggle" class="icon-btn active" title="Mute / Unmute Music">🎵 Music</button>
+      <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.6" title="Volume" />
+    </div>
+  </header>
+
+  <!-- Quick-Jump Bar -->
+  <nav id="quick-jump" class="hud-hidden" aria-label="Quick Jump Destinations"></nav>
+
+  <!-- Bottom Left: Radar Mini-Map + Compass + Speed -->
+  <div id="flight-hud" class="hud-hidden">
+    <div class="radar-box">
+      <div class="radar-header">
+        <span>📡 RADAR</span>
+        <span id="compass-heading">000° N</span>
+      </div>
+      <div class="radar-canvas-wrap">
+        <canvas id="radar-canvas" width="144" height="144"></canvas>
+      </div>
+    </div>
+
+    <div class="flight-stack">
+      <div class="hud-box">
+        <div class="hud-label">SPEED</div>
+        <div class="speed-row">
+          <span id="speed-value">0</span>
+          <span class="speed-unit">km/s</span>
+        </div>
+        <div class="speed-bar-bg">
+          <div id="speed-bar-fill"></div>
+        </div>
+        <div id="boost-badge" class="hidden">🔥 HYPER-BOOST!</div>
+      </div>
+      <div class="hud-box nearest-box">
+        <div class="hud-label">NEAREST OBJECT</div>
+        <div id="nearest-name">☀️ The Sun</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Right: Control Guide -->
+  <div id="controls-hud" class="hud-hidden">
+    <div class="controls-title">3D Flight Controls</div>
+    <div class="control-row"><kbd>W</kbd>/<kbd>↑</kbd> Forward &nbsp; <kbd>S</kbd>/<kbd>↓</kbd> Brake</div>
+    <div class="control-row"><kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> Turn &nbsp; <kbd>Q</kbd><kbd>E</kbd> Pitch</div>
+    <div class="control-row"><kbd>Shift</kbd>/<kbd>Space</kbd> Boost &nbsp; <kbd>H</kbd> Level Horizon</div>
+    <div class="control-row">🖱️ Drag to Steer 3D &bull; Click Object to Visit</div>
+  </div>
+
+  <!-- Autopilot Banner -->
+  <div id="autopilot-banner" class="hidden">
+    <span id="autopilot-text">✨ Warping...</span>
+    <button id="cancel-autopilot">Cancel</button>
+  </div>
+
+  <!-- Interactive Educational Popup -->
+  <aside id="info-card" class="hidden" aria-live="polite">
+    <div class="info-header">
+      <div class="info-title-group">
+        <span id="info-emoji">🌍</span>
+        <div>
+          <h2 id="info-name">Earth</h2>
+          <span id="info-category" class="info-badge">Terrestrial Planet</span>
+        </div>
+      </div>
+      <button id="close-info" class="close-btn" title="Close &amp; Resume Flying">✕</button>
+    </div>
+
+    <!-- Voice Narration Controls -->
+    <div class="narration-bar">
+      <span class="narration-label">🗣️ Voice Guide</span>
+      <div class="narration-btns">
+        <button id="narrate-play" class="narrate-btn" title="Play Voice Narration">▶ Play</button>
+        <button id="narrate-pause" class="narrate-btn" title="Pause / Resume">⏸ Pause</button>
+        <button id="narrate-stop" class="narrate-btn" title="Stop">⏹ Stop</button>
+      </div>
+    </div>
+
+    <!-- Interactive Tabs -->
+    <div class="info-tabs">
+      <button id="tab-facts" class="tab-btn active">📖 Fun Facts</button>
+      <button id="tab-quiz" class="tab-btn">🧠 Space Quiz</button>
+    </div>
+
+    <!-- Facts Tab -->
+    <div id="panel-facts">
+      <p id="info-description" class="info-desc"></p>
+      <div id="info-stats" class="info-stats-grid"></div>
+      <div class="did-you-know">
+        <div class="dyk-title">💡 Did You Know?</div>
+        <ul id="info-trivia"></ul>
+      </div>
+    </div>
+
+    <!-- Quiz Tab -->
+    <div id="panel-quiz" class="hidden">
+      <div id="quiz-question" class="quiz-q"></div>
+      <div id="quiz-options" class="quiz-opts"></div>
+      <div id="quiz-feedback" class="quiz-fb hidden"></div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="info-footer">
+      <button id="land-btn" class="land-btn hidden">🛬 Land on Surface!</button>
+      <button id="fly-around-btn" class="primary-btn small-btn">Keep Exploring Space! 🚀</button>
+    </div>
+  </aside>
+
+  <!-- Surface Landing Mode HUD -->
+  <div id="surface-hud" class="hidden">
+    <div class="surface-top">
+      <div class="surface-badge">
+        <span id="surface-emoji">🔴</span>
+        <div>
+          <div id="surface-title">Mars Surface</div>
+          <div id="surface-gravity-label">Gravity: 0.38g — Bouncy Jumps!</div>
+        </div>
+      </div>
+      <button id="blastoff-btn" class="primary-btn">🚀 Blast Off to Space!</button>
+    </div>
+    <div class="surface-controls">
+      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or Arrows: Explore Surface &nbsp;|&nbsp; <kbd>Space</kbd>: Jump! &nbsp;|&nbsp; 🖱️ Drag: Look Around
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
